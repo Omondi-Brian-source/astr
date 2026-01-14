@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Chat Copilot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="container">
+    <div id="result">
+      <img id="screenshot" src="" alt="Screenshot" style="display:none;">
+    </div>
+
+    <div id="controls" style="width: 100%;">
+      <button id="captureBtn">Capture Active Tab</button>
+    </div>
+
+    <div id="analysisSection" style="display:none; width: 100%;">
+      <button id="analyzeBtn" class="secondary-btn">Co-Pilot Analyze</button>
+      <div id="loading" style="display:none; margin-top:10px; font-size: 13px; color: #666;">Analyzing chat intent...
+      </div>
+
+      <div id="replyContainer" class="reply-container" style="display:none;">
+        <button id="reply1" class="reply-btn">Reply 1</button>
+        <button id="reply2" class="reply-btn">Reply 2</button>
+      </div>
+
+      <div id="toast" class="toast">Copied to clipboard!</div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+
+</html>

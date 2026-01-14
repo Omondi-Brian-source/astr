@@ -1,0 +1,98 @@
+document.addEventListener('DOMContentLoaded', () => {
+  const captureBtn = document.getElementById('captureBtn');
+  const screenshotImg = document.getElementById('screenshot');
+  const analysisSection = document.getElementById('analysisSection');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const replyContainer = document.getElementById('replyContainer');
+  const reply1Btn = document.getElementById('reply1');
+  const reply2Btn = document.getElementById('reply2');
+  const loadingDiv = document.getElementById('loading');
+  const toast = document.getElementById('toast');
+
+  captureBtn.addEventListener('click', () => {
+    chrome.tabs.captureVisibleTab(null, { format: 'png' }, (dataUrl) => {
+      if (chrome.runtime.lastError) {
+        console.error(chrome.runtime.lastError.message);
+        alert('Failed to capture tab: ' + chrome.runtime.lastError.message);
+        return;
+      }
+
+      screenshotImg.src = dataUrl;
+      screenshotImg.style.display = 'block';
+
+      // Show analysis section after capture
+      analysisSection.style.display = 'flex';
+      analysisSection.style.flexDirection = 'column';
+      analysisSection.style.alignItems = 'center';
+
+      // Reset state
+      replyContainer.style.display = 'none';
+      analyzeBtn.style.display = 'block';
+    });
+  });
+
+  function showToast() {
+    toast.className = "toast show";
+    setTimeout(function () { toast.className = toast.className.replace("show", ""); }, 2000);
+  }
+
+  function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast();
+    }, (err) => {
+      console.error('Could not copy text: ', err);
+    });
+  }
+
+  reply1Btn.addEventListener('click', () => copyToClipboard(reply1Btn.innerText));
+  reply2Btn.addEventListener('click', () => copyToClipboard(reply2Btn.innerText));
+
+  analyzeBtn.addEventListener('click', async () => {
+    const base64Image = screenshotImg.src;
+
+    if (!base64Image) {
+      alert('No screenshot found!');
+      return;
+    }
+
+    analyzeBtn.disabled = true;
+    analyzeBtn.innerText = 'Analyzing...';
+    loadingDiv.style.display = 'block';
+    replyContainer.style.display = 'none';
+
+    try {
+      const response = await fetch('http://localhost:3000/analyze', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ image: base64Image })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // Expecting { reply_1: "...", reply_2: "..." }
+      if (data.reply_1 && data.reply_2) {
+        reply1Btn.innerText = data.reply_1;
+        reply2Btn.innerText = data.reply_2;
+        replyContainer.style.display = 'flex';
+        analyzeBtn.style.display = 'none'; // Hide analyze button after success
+      } else {
+        console.error("Invalid response format", data);
+        throw new Error("Invalid response format from AI");
+      }
+
+    } catch (error) {
+      console.error('Analysis failed:', error);
+      alert('Analysis failed: ' + error.message);
+      analyzeBtn.innerText = 'Co-Pilot Analyze';
+    } finally {
+      analyzeBtn.disabled = false;
+      loadingDiv.style.display = 'none';
+    }
+  });
+});
