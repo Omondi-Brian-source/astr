@@ -17,7 +17,7 @@ app.use(bodyParser.json({ limit: '50mb' }));
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-app.post('/analyze', async (req, res) => {
+const analyzeHandler = async (req, res) => {
     try {
         const { image } = req.body; // Expecting base64 string
 
@@ -86,7 +86,13 @@ app.post('/analyze', async (req, res) => {
         console.error('Error analyzing image:', error);
         res.status(500).json({ error: 'Failed to analyze image', details: error.message });
     }
-});
+};
+
+app.post('/analyze', analyzeHandler);
+app.post('/api/analyze', analyzeHandler);
+
+app.options('/analyze', cors());
+app.options('/api/analyze', cors());
 
 app.get('/', (req, res) => {
     res.send('Chat Copilot Backend is running!');
