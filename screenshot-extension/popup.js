@@ -9,11 +9,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const reply3Btn = document.getElementById('reply3');
   const loadingDiv = document.getElementById('loading');
   const toast = document.getElementById('toast');
-  const runCount = document.getElementById('runCount');
+  const analysisTimer = document.getElementById('analysisTimer');
 
-  const runCountKey = 'astrvibeRunCount';
-  const getRunCount = () => Number(localStorage.getItem(runCountKey)) || 0;
-  runCount.textContent = `runs: ${getRunCount()}`;
+  let timerInterval = null;
+  let timerStart = 0;
+
+  const startTimer = () => {
+    timerStart = Date.now();
+    analysisTimer.textContent = '0.0s';
+    if (timerInterval) {
+      clearInterval(timerInterval);
+    }
+    timerInterval = setInterval(() => {
+      const elapsed = (Date.now() - timerStart) / 1000;
+      analysisTimer.textContent = `${elapsed.toFixed(1)}s`;
+    }, 100);
+  };
+
+  const stopTimer = () => {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  };
 
   captureBtn.addEventListener('click', () => {
     chrome.tabs.captureVisibleTab(null, { format: 'png' }, (dataUrl) => {
@@ -42,17 +60,42 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(function () { toast.className = toast.className.replace("show", ""); }, 2000);
   }
 
-  function copyToClipboard(text) {
-    navigator.clipboard.writeText(text).then(() => {
-      showToast();
-    }, (err) => {
-      console.error('Could not copy text: ', err);
-    });
+  async function typeReplyInActiveTab(text) {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab || !tab.id) {
+        throw new Error('No active tab found.');
+      }
+
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ['contentScript.js']
+      });
+
+      chrome.tabs.sendMessage(tab.id, { type: 'TYPE_REPLY', text }, (response) => {
+        if (chrome.runtime.lastError) {
+          console.error('Failed to send message:', chrome.runtime.lastError.message);
+          alert('Unable to type reply in the active tab.');
+          return;
+        }
+
+        if (!response?.ok) {
+          console.error('Typing failed:', response?.error);
+          alert(response?.error || 'Unable to type reply in the active tab.');
+          return;
+        }
+
+        showToast();
+      });
+    } catch (error) {
+      console.error('Failed to type reply:', error);
+      alert(error.message || 'Unable to type reply in the active tab.');
+    }
   }
 
-  reply1Btn.addEventListener('click', () => copyToClipboard(reply1Btn.innerText));
-  reply2Btn.addEventListener('click', () => copyToClipboard(reply2Btn.innerText));
-  reply3Btn.addEventListener('click', () => copyToClipboard(reply3Btn.innerText));
+  reply1Btn.addEventListener('click', () => typeReplyInActiveTab(reply1Btn.innerText));
+  reply2Btn.addEventListener('click', () => typeReplyInActiveTab(reply2Btn.innerText));
+  reply3Btn.addEventListener('click', () => typeReplyInActiveTab(reply3Btn.innerText));
 
   const backendUrl = 'https://astrvibe-backend-ua22.vercel.app/api/analyze';
 
@@ -68,6 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
     analyzeBtn.innerText = 'Analyzing...';
     loadingDiv.style.display = 'block';
     replyContainer.style.display = 'none';
+    startTimer();
 
     try {
       const response = await fetch(backendUrl, {
@@ -92,9 +136,6 @@ document.addEventListener('DOMContentLoaded', () => {
         replyContainer.style.display = 'flex';
         analyzeBtn.style.display = 'none'; // Hide analyze button after success
 
-        const nextRunCount = getRunCount() + 1;
-        localStorage.setItem(runCountKey, String(nextRunCount));
-        runCount.textContent = `runs: ${nextRunCount}`;
       } else {
         console.error("Invalid response format", data);
         throw new Error("Invalid response format from AI");
@@ -107,6 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally {
       analyzeBtn.disabled = false;
       loadingDiv.style.display = 'none';
+      stopTimer();
     }
   });
 });
