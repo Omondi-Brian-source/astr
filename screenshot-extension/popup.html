@@ -13,8 +13,31 @@
         <button id="captureBtn" class="primary-btn">Capture Active Tab</button>
       </header>
 
+      <section class="mode-toggle">
+        <div class="mode-options">
+          <label class="mode-option">
+            <input type="radio" name="replyMode" value="screenshot" checked>
+            <span>AI replies from screenshot</span>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="replyMode" value="voice">
+            <span>Voice reply cleanup</span>
+          </label>
+        </div>
+        <p id="modeHelp" class="muted">Capture a screenshot to generate AI replies from the image.</p>
+      </section>
+
       <div id="result" class="preview">
         <img id="screenshot" src="" alt="Screenshot" style="display:none;">
+      </div>
+
+      <div id="voiceSection" class="voice-section" style="display:none;">
+        <button id="recordBtn" class="secondary-btn">Start Voice Capture</button>
+        <div id="voiceStatus" class="status-row" style="display:none;">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="voiceStatusText">Listening for your voice reply...</span>
+        </div>
+        <textarea id="transcript" class="transcript" placeholder="Transcript will appear here..." readonly></textarea>
       </div>
 
       <div id="analysisSection" class="analysis-section" style="display:none;">
