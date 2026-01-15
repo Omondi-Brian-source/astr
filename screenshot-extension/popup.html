@@ -2,12 +2,17 @@
 <html>
 
 <head>
-  <title>Chat Copilot</title>
+  <title>astrvibe</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
   <div class="container">
+    <header class="header">
+      <div class="brand">astrvibe</div>
+      <div id="runCount" class="run-count">runs: 0</div>
+    </header>
+
     <div id="result">
       <img id="screenshot" src="" alt="Screenshot" style="display:none;">
     </div>
@@ -22,8 +27,10 @@
       </div>
 
       <div id="replyContainer" class="reply-container" style="display:none;">
-        <button id="reply1" class="reply-btn">Reply 1</button>
-        <button id="reply2" class="reply-btn">Reply 2</button>
+        <div class="section-title">suggested replies</div>
+        <button id="reply1" class="reply-btn">reply 1</button>
+        <button id="reply2" class="reply-btn">reply 2</button>
+        <button id="reply3" class="reply-btn">reply 3</button>
       </div>
 
       <div id="toast" class="toast">Copied to clipboard!</div>
