@@ -5,6 +5,7 @@
   "description": "Takes a screenshot of the active tab.",
   "permissions": [
     "activeTab",
+    "audioCapture",
     "scripting",
     "sidePanel"
   ],
