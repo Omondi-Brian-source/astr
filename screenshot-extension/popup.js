@@ -42,17 +42,42 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(function () { toast.className = toast.className.replace("show", ""); }, 2000);
   }
 
-  function copyToClipboard(text) {
-    navigator.clipboard.writeText(text).then(() => {
-      showToast();
-    }, (err) => {
-      console.error('Could not copy text: ', err);
-    });
+  async function typeReplyInActiveTab(text) {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab || !tab.id) {
+        throw new Error('No active tab found.');
+      }
+
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ['contentScript.js']
+      });
+
+      chrome.tabs.sendMessage(tab.id, { type: 'TYPE_REPLY', text }, (response) => {
+        if (chrome.runtime.lastError) {
+          console.error('Failed to send message:', chrome.runtime.lastError.message);
+          alert('Unable to type reply in the active tab.');
+          return;
+        }
+
+        if (!response?.ok) {
+          console.error('Typing failed:', response?.error);
+          alert(response?.error || 'Unable to type reply in the active tab.');
+          return;
+        }
+
+        showToast();
+      });
+    } catch (error) {
+      console.error('Failed to type reply:', error);
+      alert(error.message || 'Unable to type reply in the active tab.');
+    }
   }
 
-  reply1Btn.addEventListener('click', () => copyToClipboard(reply1Btn.innerText));
-  reply2Btn.addEventListener('click', () => copyToClipboard(reply2Btn.innerText));
-  reply3Btn.addEventListener('click', () => copyToClipboard(reply3Btn.innerText));
+  reply1Btn.addEventListener('click', () => typeReplyInActiveTab(reply1Btn.innerText));
+  reply2Btn.addEventListener('click', () => typeReplyInActiveTab(reply2Btn.innerText));
+  reply3Btn.addEventListener('click', () => typeReplyInActiveTab(reply3Btn.innerText));
 
   const backendUrl = 'https://astrvibe-backend-ua22.vercel.app/api/analyze';
 

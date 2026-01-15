@@ -5,7 +5,11 @@
   "description": "Takes a screenshot of the active tab.",
   "permissions": [
     "activeTab",
+    "scripting",
     "sidePanel"
+  ],
+  "host_permissions": [
+    "<all_urls>"
   ],
   "action": {
     "default_icon": {
