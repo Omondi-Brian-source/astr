@@ -6,7 +6,8 @@
   "permissions": [
     "activeTab",
     "scripting",
-    "sidePanel"
+    "sidePanel",
+    "tabCapture"
   ],
   "host_permissions": [
     "<all_urls>"
