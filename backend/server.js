@@ -17,6 +17,23 @@ app.use(bodyParser.json({ limit: '50mb' }));
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
+const normalizeReply = (value) => {
+    if (typeof value !== 'string') {
+        return value;
+    }
+
+    let cleaned = value.trim();
+    cleaned = cleaned.replace(/^(action items|action item|summary|title)\s*[:\-]\s*/i, '');
+    cleaned = cleaned.toLowerCase();
+    return cleaned;
+};
+
+const normalizeRepliesPayload = (payload) => ({
+    reply_1: normalizeReply(payload.reply_1),
+    reply_2: normalizeReply(payload.reply_2),
+    reply_3: normalizeReply(payload.reply_3),
+});
+
 const analyzeHandler = async (req, res) => {
     try {
         const { image, voiceTranscript } = req.body; // Expecting base64 string
@@ -125,7 +142,7 @@ const analyzeHandler = async (req, res) => {
         const response = await result.response;
         const text = response.text();
 
-        res.json(JSON.parse(text));
+        res.json(normalizeRepliesPayload(JSON.parse(text)));
 
     } catch (error) {
         console.error('Error analyzing image:', error);
@@ -233,7 +250,7 @@ const analyzeVoiceHandler = async (req, res) => {
         const response = await result.response;
         const text = response.text();
 
-        res.json(JSON.parse(text));
+        res.json(normalizeRepliesPayload(JSON.parse(text)));
 
     } catch (error) {
         console.error('Error analyzing voice transcript:', error);
@@ -317,7 +334,7 @@ const rewriteHandler = async (req, res) => {
         const response = await result.response;
         const text = response.text();
 
-        res.json(JSON.parse(text));
+        res.json(normalizeRepliesPayload(JSON.parse(text)));
     } catch (error) {
         console.error('Error rewriting content:', error);
         res.status(500).json({ error: 'Failed to rewrite content', details: error.message });
