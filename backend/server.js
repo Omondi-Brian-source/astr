@@ -24,7 +24,6 @@ const normalizeReply = (value) => {
 
     let cleaned = value.trim();
     cleaned = cleaned.replace(/^(action items|action item|summary|title)\s*[:\-]\s*/i, '');
-    cleaned = cleaned.toLowerCase();
     return cleaned;
 };
 
@@ -65,7 +64,7 @@ const analyzeHandler = async (req, res) => {
 
     ## Core Rules
     OBJECTIVE: Assist professional human texters in managing high-stakes chat conversations.
-    STYLE: Casual, human-like, all lower-case preferred. NO EMOJIS.
+    STYLE: Casual, human-like, use natural casing. NO EMOJIS.
     TONE: Confident, playful, and empathetic depending on the client.
 
     STRICT SAFETY & QUALITY PROHIBITIONS:
