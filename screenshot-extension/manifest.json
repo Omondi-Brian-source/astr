@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Active Tab Screenshot",
+  "name": "Astr Reply",
   "version": "1.0",
   "description": "Takes a screenshot of the active tab.",
   "permissions": [
