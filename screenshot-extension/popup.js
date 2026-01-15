@@ -3,6 +3,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const screenshotImg = document.getElementById('screenshot');
   const analysisSection = document.getElementById('analysisSection');
   const analyzeBtn = document.getElementById('analyzeBtn');
+  const modeInputs = document.querySelectorAll('input[name="replyMode"]');
+  const modeHelp = document.getElementById('modeHelp');
+  const voiceSection = document.getElementById('voiceSection');
+  const recordBtn = document.getElementById('recordBtn');
+  const voiceStatus = document.getElementById('voiceStatus');
+  const voiceStatusText = document.getElementById('voiceStatusText');
+  const transcriptEl = document.getElementById('transcript');
   const replyContainer = document.getElementById('replyContainer');
   const reply1Btn = document.getElementById('reply1');
   const reply2Btn = document.getElementById('reply2');
@@ -13,6 +20,143 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let timerInterval = null;
   let timerStart = 0;
+  let currentMode = 'screenshot';
+  let recognition = null;
+  let isRecording = false;
+  let transcriptValue = '';
+  let finalTranscript = '';
+
+  const helpCopy = {
+    screenshot: 'Capture a screenshot to generate AI replies from the image.',
+    voice: 'Record a voice reply for cleanup and send the transcript with the screenshot.'
+  };
+
+  const getAnalyzeLabel = () => (currentMode === 'voice' ? 'Clean Up Voice Reply' : 'Co-Pilot Analyze');
+
+  const updateAnalyzeLabel = () => {
+    analyzeBtn.innerText = getAnalyzeLabel();
+  };
+
+  const updateVoiceStatus = ({ message, showSpinner }) => {
+    if (!voiceStatus || !voiceStatusText) {
+      return;
+    }
+    voiceStatusText.textContent = message;
+    voiceStatus.style.display = 'flex';
+    const spinner = voiceStatus.querySelector('.spinner');
+    if (spinner) {
+      spinner.style.display = showSpinner ? 'inline-block' : 'none';
+    }
+  };
+
+  const hideVoiceStatus = () => {
+    if (voiceStatus) {
+      voiceStatus.style.display = 'none';
+    }
+  };
+
+  const stopRecognitionIfNeeded = () => {
+    if (recognition && isRecording) {
+      recognition.stop();
+    }
+  };
+
+  const setMode = (mode) => {
+    currentMode = mode;
+    if (modeHelp) {
+      modeHelp.textContent = helpCopy[mode] || '';
+    }
+    if (voiceSection) {
+      voiceSection.style.display = mode === 'voice' ? 'flex' : 'none';
+    }
+    if (mode !== 'voice') {
+      stopRecognitionIfNeeded();
+      hideVoiceStatus();
+    } else if (!recognition) {
+      updateVoiceStatus({ message: 'Speech recognition is not supported in this browser.', showSpinner: false });
+    }
+    updateAnalyzeLabel();
+  };
+
+  modeInputs.forEach((input) => {
+    input.addEventListener('change', (event) => {
+      setMode(event.target.value);
+    });
+  });
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    recognition.onstart = () => {
+      isRecording = true;
+      if (recordBtn) {
+        recordBtn.innerText = 'Stop Voice Capture';
+      }
+      updateVoiceStatus({ message: 'Listening for your voice reply...', showSpinner: true });
+    };
+
+    recognition.onend = () => {
+      isRecording = false;
+      if (recordBtn) {
+        recordBtn.innerText = 'Start Voice Capture';
+      }
+      if (currentMode === 'voice') {
+        updateVoiceStatus({ message: 'Voice capture paused. You can continue or analyze.', showSpinner: false });
+      } else {
+        hideVoiceStatus();
+      }
+    };
+
+    recognition.onerror = (event) => {
+      isRecording = false;
+      if (recordBtn) {
+        recordBtn.innerText = 'Start Voice Capture';
+      }
+      updateVoiceStatus({ message: `Voice capture error: ${event.error}`, showSpinner: false });
+    };
+
+    recognition.onresult = (event) => {
+      let interimTranscript = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const transcriptChunk = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += `${transcriptChunk} `;
+        } else {
+          interimTranscript += transcriptChunk;
+        }
+      }
+      const combined = `${finalTranscript}${interimTranscript}`.trim();
+      transcriptValue = combined;
+      if (transcriptEl) {
+        transcriptEl.value = combined;
+      }
+    };
+  } else {
+    if (recordBtn) {
+      recordBtn.disabled = true;
+    }
+    updateVoiceStatus({ message: 'Speech recognition is not supported in this browser.', showSpinner: false });
+  }
+
+  if (recordBtn) {
+    recordBtn.addEventListener('click', () => {
+      if (!recognition) {
+        return;
+      }
+      if (isRecording) {
+        recognition.stop();
+        return;
+      }
+      if (transcriptEl && transcriptEl.value.trim()) {
+        finalTranscript = `${transcriptEl.value.trim()} `;
+      }
+      recognition.start();
+    });
+  }
 
   const startTimer = () => {
     timerStart = Date.now();
@@ -57,6 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Reset state
       replyContainer.style.display = 'none';
       analyzeBtn.style.display = 'block';
+      updateAnalyzeLabel();
     });
   });
 
@@ -119,12 +264,17 @@ document.addEventListener('DOMContentLoaded', () => {
     startTimer();
 
     try {
+      const payload = { image: base64Image };
+      if (currentMode === 'voice') {
+        payload.transcript = transcriptValue.trim();
+      }
+
       const response = await fetch(backendUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ image: base64Image })
+        body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
@@ -149,11 +299,16 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (error) {
       console.error('Analysis failed:', error);
       alert('Analysis failed: ' + error.message);
-      analyzeBtn.innerText = 'Co-Pilot Analyze';
+      analyzeBtn.innerText = getAnalyzeLabel();
     } finally {
       analyzeBtn.disabled = false;
       loadingDiv.style.display = 'none';
       stopTimer();
+      if (analyzeBtn.style.display !== 'none') {
+        updateAnalyzeLabel();
+      }
     }
   });
+
+  setMode(currentMode);
 });
