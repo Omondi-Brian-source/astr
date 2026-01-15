@@ -249,6 +249,87 @@ app.options('/analyze', cors());
 app.options('/api/analyze', cors());
 app.options('/analyze-voice', cors());
 
+const rewriteHandler = async (req, res) => {
+    try {
+        const { image } = req.body;
+        const spokenContent = req.body.spoken_content || req.body.spokenContent;
+
+        if (!spokenContent) {
+            return res.status(400).json({ error: 'No spoken content provided' });
+        }
+
+        const model = genAI.getGenerativeModel({
+            model: "gemini-2.5-pro",
+            generationConfig: {
+                responseMimeType: "application/json"
+            },
+            safetySettings: [
+                { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_ONLY_HIGH" },
+                { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_ONLY_HIGH" },
+                { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+                { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" }
+            ]
+        });
+
+        const systemPrompt = `
+    You are a rewriting assistant for spoken user messages.
+    Your goal is to produce exactly 3 rewritten variations of the user's spoken content.
+
+    ## Core Instructions
+    1. Preserve the user's intent and meaning.
+    2. Fix grammar, punctuation, and clarity.
+    3. Output three distinct variations (not identical).
+    4. Each reply must be based only on the spoken content. Do not add new ideas, facts, or requests.
+    5. Use the screenshot only for light context alignment (tone/recipient), not for adding new content.
+
+    ## Input
+    - Spoken content text from the user.
+    - Optional screenshot for light context alignment only.
+
+    ## Output Requirements (Strict)
+    Return ONLY a JSON object with this exact schema:
+    {
+      "reply_1": "string",
+      "reply_2": "string",
+      "reply_3": "string"
+    }
+
+    - No explanations, markdown, or meta commentary.
+    - Do NOT introduce new ideas.
+    `;
+
+        const promptParts = [
+            systemPrompt,
+            `Spoken content: ${spokenContent}`
+        ];
+
+        if (image) {
+            const base64Data = image.replace(/^data:image\/\w+;base64,/, "");
+            promptParts.push({
+                inlineData: {
+                    data: base64Data,
+                    mimeType: "image/png",
+                },
+            });
+        }
+
+        const result = await model.generateContent(promptParts);
+        const response = await result.response;
+        const text = response.text();
+
+        res.json(JSON.parse(text));
+    } catch (error) {
+        console.error('Error rewriting content:', error);
+        res.status(500).json({ error: 'Failed to rewrite content', details: error.message });
+    }
+};
+
+app.post('/rewrite', rewriteHandler);
+app.post('/api/rewrite', rewriteHandler);
+
+app.options('/rewrite', cors());
+app.options('/api/rewrite', cors());
+
 app.get('/', (req, res) => {
     res.send('Chat Copilot Backend is running!');
 });
