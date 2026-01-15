@@ -33,9 +33,9 @@
 
       <div id="voiceSection" class="voice-section" style="display:none;">
         <button id="recordBtn" class="secondary-btn">Start Voice Capture</button>
-        <div id="voiceStatus" class="status-row" style="display:none;">
+        <div id="voiceCaptureStatus" class="status-row" style="display:none;">
           <span class="spinner" aria-hidden="true"></span>
-          <span id="voiceStatusText">Listening for your voice reply...</span>
+          <span id="voiceCaptureStatusText">Listening for your voice reply...</span>
         </div>
         <textarea id="transcript" class="transcript" placeholder="Transcript will appear here..." readonly></textarea>
       </div>
@@ -48,7 +48,7 @@
           </div>
           <textarea id="voiceTranscript" class="voice-textarea" rows="3"
             placeholder="Speak to add a voice note. You can edit the transcript before analyzing."></textarea>
-          <div id="voiceStatus" class="status-row muted" style="display:none;"></div>
+          <div id="voiceNoteStatus" class="status-row muted" style="display:none;"></div>
           <div id="voiceError" class="status-row error" style="display:none;"></div>
         </div>
         <button id="analyzeBtn" class="secondary-btn">Co-Pilot Analyze</button>

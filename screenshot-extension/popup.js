@@ -5,14 +5,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const analyzeBtn = document.getElementById('analyzeBtn');
   const voiceBtn = document.getElementById('voiceBtn');
   const voiceTranscript = document.getElementById('voiceTranscript');
-  const voiceStatus = document.getElementById('voiceStatus');
+  const voiceNoteStatus = document.getElementById('voiceNoteStatus');
   const voiceError = document.getElementById('voiceError');
   const modeInputs = document.querySelectorAll('input[name="replyMode"]');
   const modeHelp = document.getElementById('modeHelp');
   const voiceSection = document.getElementById('voiceSection');
   const recordBtn = document.getElementById('recordBtn');
-  const voiceStatus = document.getElementById('voiceStatus');
-  const voiceStatusText = document.getElementById('voiceStatusText');
+  const voiceCaptureStatus = document.getElementById('voiceCaptureStatus');
+  const voiceCaptureStatusText = document.getElementById('voiceCaptureStatusText');
   const transcriptEl = document.getElementById('transcript');
   const replyContainer = document.getElementById('replyContainer');
   const reply1Btn = document.getElementById('reply1');
@@ -24,20 +24,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let timerInterval = null;
   let timerStart = 0;
-  let isRecording = false;
-  let recognition = null;
-
-  const showVoiceStatus = (message) => {
-    if (!voiceStatus) {
-      return;
-    }
-    voiceStatus.textContent = message;
-    voiceStatus.style.display = 'flex';
   let currentMode = 'screenshot';
-  let recognition = null;
-  let isRecording = false;
+
+  let voiceCaptureRecognition = null;
+  let isCapturingVoice = false;
   let transcriptValue = '';
   let finalTranscript = '';
+
+  let voiceNoteRecognition = null;
+  let isNoteRecording = false;
 
   const helpCopy = {
     screenshot: 'Capture a screenshot to generate AI replies from the image.',
@@ -47,24 +42,40 @@ document.addEventListener('DOMContentLoaded', () => {
   const getAnalyzeLabel = () => (currentMode === 'voice' ? 'Clean Up Voice Reply' : 'Co-Pilot Analyze');
 
   const updateAnalyzeLabel = () => {
-    analyzeBtn.innerText = getAnalyzeLabel();
+    if (analyzeBtn) {
+      analyzeBtn.innerText = getAnalyzeLabel();
+    }
   };
 
-  const updateVoiceStatus = ({ message, showSpinner }) => {
-    if (!voiceStatus || !voiceStatusText) {
+  const updateVoiceCaptureStatus = ({ message, showSpinner }) => {
+    if (!voiceCaptureStatus || !voiceCaptureStatusText) {
       return;
     }
-    voiceStatusText.textContent = message;
-    voiceStatus.style.display = 'flex';
-    const spinner = voiceStatus.querySelector('.spinner');
+    voiceCaptureStatusText.textContent = message;
+    voiceCaptureStatus.style.display = 'flex';
+    const spinner = voiceCaptureStatus.querySelector('.spinner');
     if (spinner) {
       spinner.style.display = showSpinner ? 'inline-block' : 'none';
     }
   };
 
-  const hideVoiceStatus = () => {
-    if (voiceStatus) {
-      voiceStatus.style.display = 'none';
+  const hideVoiceCaptureStatus = () => {
+    if (voiceCaptureStatus) {
+      voiceCaptureStatus.style.display = 'none';
+    }
+  };
+
+  const showVoiceNoteStatus = (message) => {
+    if (!voiceNoteStatus) {
+      return;
+    }
+    voiceNoteStatus.textContent = message;
+    voiceNoteStatus.style.display = 'flex';
+  };
+
+  const hideVoiceNoteStatus = () => {
+    if (voiceNoteStatus) {
+      voiceNoteStatus.style.display = 'none';
     }
   };
 
@@ -89,14 +100,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const resetVoiceState = () => {
-    isRecording = false;
+  const resetVoiceNoteState = () => {
+    isNoteRecording = false;
     setVoiceButtonLabel('Start voice input');
-    hideVoiceStatus();
+    hideVoiceNoteStatus();
   };
-  const stopRecognitionIfNeeded = () => {
-    if (recognition && isRecording) {
-      recognition.stop();
+
+  const stopCaptureIfNeeded = () => {
+    if (voiceCaptureRecognition && isCapturingVoice) {
+      voiceCaptureRecognition.stop();
     }
   };
 
@@ -109,10 +121,8 @@ document.addEventListener('DOMContentLoaded', () => {
       voiceSection.style.display = mode === 'voice' ? 'flex' : 'none';
     }
     if (mode !== 'voice') {
-      stopRecognitionIfNeeded();
-      hideVoiceStatus();
-    } else if (!recognition) {
-      updateVoiceStatus({ message: 'Speech recognition is not supported in this browser.', showSpinner: false });
+      stopCaptureIfNeeded();
+      hideVoiceCaptureStatus();
     }
     updateAnalyzeLabel();
   };
@@ -125,40 +135,40 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SpeechRecognition) {
-    recognition = new SpeechRecognition();
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = 'en-US';
+    voiceCaptureRecognition = new SpeechRecognition();
+    voiceCaptureRecognition.continuous = true;
+    voiceCaptureRecognition.interimResults = true;
+    voiceCaptureRecognition.lang = navigator.language || 'en-US';
 
-    recognition.onstart = () => {
-      isRecording = true;
+    voiceCaptureRecognition.onstart = () => {
+      isCapturingVoice = true;
       if (recordBtn) {
         recordBtn.innerText = 'Stop Voice Capture';
       }
-      updateVoiceStatus({ message: 'Listening for your voice reply...', showSpinner: true });
+      updateVoiceCaptureStatus({ message: 'Listening for your voice reply...', showSpinner: true });
     };
 
-    recognition.onend = () => {
-      isRecording = false;
+    voiceCaptureRecognition.onend = () => {
+      isCapturingVoice = false;
       if (recordBtn) {
         recordBtn.innerText = 'Start Voice Capture';
       }
       if (currentMode === 'voice') {
-        updateVoiceStatus({ message: 'Voice capture paused. You can continue or analyze.', showSpinner: false });
+        updateVoiceCaptureStatus({ message: 'Voice capture paused. You can continue or analyze.', showSpinner: false });
       } else {
-        hideVoiceStatus();
+        hideVoiceCaptureStatus();
       }
     };
 
-    recognition.onerror = (event) => {
-      isRecording = false;
+    voiceCaptureRecognition.onerror = (event) => {
+      isCapturingVoice = false;
       if (recordBtn) {
         recordBtn.innerText = 'Start Voice Capture';
       }
-      updateVoiceStatus({ message: `Voice capture error: ${event.error}`, showSpinner: false });
+      updateVoiceCaptureStatus({ message: `Voice capture error: ${event.error}`, showSpinner: false });
     };
 
-    recognition.onresult = (event) => {
+    voiceCaptureRecognition.onresult = (event) => {
       let interimTranscript = '';
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const transcriptChunk = event.results[i][0].transcript;
@@ -174,26 +184,93 @@ document.addEventListener('DOMContentLoaded', () => {
         transcriptEl.value = combined;
       }
     };
+
+    voiceNoteRecognition = new SpeechRecognition();
+    voiceNoteRecognition.lang = navigator.language || 'en-US';
+    voiceNoteRecognition.interimResults = true;
+    voiceNoteRecognition.continuous = false;
+    voiceNoteRecognition.maxAlternatives = 1;
+
+    voiceNoteRecognition.addEventListener('start', () => {
+      isNoteRecording = true;
+      clearVoiceError();
+      setVoiceButtonLabel('Listening...');
+      showVoiceNoteStatus('Listening for speech...');
+    });
+
+    voiceNoteRecognition.addEventListener('result', (event) => {
+      let transcriptText = '';
+      for (let i = 0; i < event.results.length; i += 1) {
+        transcriptText += event.results[i][0].transcript;
+      }
+      if (voiceTranscript) {
+        voiceTranscript.value = transcriptText.trim();
+      }
+      showVoiceNoteStatus('Voice note captured. You can edit it before analyzing.');
+    });
+
+    voiceNoteRecognition.addEventListener('error', (event) => {
+      const message = event.error === 'not-allowed'
+        ? 'Microphone access denied. Allow mic access to use voice input.'
+        : `Transcription failed: ${event.error}`;
+      showVoiceError(message);
+      resetVoiceNoteState();
+    });
+
+    voiceNoteRecognition.addEventListener('end', () => {
+      if (!isNoteRecording) {
+        return;
+      }
+      isNoteRecording = false;
+      setVoiceButtonLabel('Start voice input');
+      if (!voiceTranscript?.value) {
+        showVoiceNoteStatus('No speech detected. Try again.');
+      }
+    });
   } else {
     if (recordBtn) {
       recordBtn.disabled = true;
     }
-    updateVoiceStatus({ message: 'Speech recognition is not supported in this browser.', showSpinner: false });
+    updateVoiceCaptureStatus({ message: 'Speech recognition is not supported in this browser.', showSpinner: false });
+    if (voiceBtn) {
+      voiceBtn.disabled = true;
+    }
+    showVoiceError('Voice input is not supported in this browser.');
   }
 
   if (recordBtn) {
     recordBtn.addEventListener('click', () => {
-      if (!recognition) {
+      if (!voiceCaptureRecognition) {
         return;
       }
-      if (isRecording) {
-        recognition.stop();
+      if (isCapturingVoice) {
+        voiceCaptureRecognition.stop();
         return;
       }
       if (transcriptEl && transcriptEl.value.trim()) {
         finalTranscript = `${transcriptEl.value.trim()} `;
       }
-      recognition.start();
+      voiceCaptureRecognition.start();
+    });
+  }
+
+  if (voiceBtn) {
+    voiceBtn.addEventListener('click', () => {
+      clearVoiceError();
+      if (!voiceNoteRecognition) {
+        return;
+      }
+      if (isNoteRecording) {
+        voiceNoteRecognition.stop();
+        resetVoiceNoteState();
+        return;
+      }
+      try {
+        voiceNoteRecognition.start();
+      } catch (error) {
+        showVoiceError(error.message || 'Unable to start voice input.');
+        resetVoiceNoteState();
+      }
     });
   }
 
@@ -245,8 +322,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function showToast() {
-    toast.className = "toast show";
-    setTimeout(function () { toast.className = toast.className.replace("show", ""); }, 2000);
+    toast.className = 'toast show';
+    setTimeout(() => {
+      toast.className = toast.className.replace('show', '');
+    }, 2000);
   }
 
   async function typeReplyInActiveTab(text) {
@@ -286,72 +365,6 @@ document.addEventListener('DOMContentLoaded', () => {
   reply2Btn.addEventListener('click', () => typeReplyInActiveTab(reply2Btn.innerText));
   reply3Btn.addEventListener('click', () => typeReplyInActiveTab(reply3Btn.innerText));
 
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    if (voiceBtn) {
-      voiceBtn.disabled = true;
-    }
-    showVoiceError('Voice input is not supported in this browser.');
-  } else if (voiceBtn) {
-    recognition = new SpeechRecognition();
-    recognition.lang = navigator.language || 'en-US';
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.addEventListener('start', () => {
-      isRecording = true;
-      clearVoiceError();
-      setVoiceButtonLabel('Listening...');
-      showVoiceStatus('Listening for speech...');
-    });
-
-    recognition.addEventListener('result', (event) => {
-      let transcriptText = '';
-      for (let i = 0; i < event.results.length; i += 1) {
-        transcriptText += event.results[i][0].transcript;
-      }
-      if (voiceTranscript) {
-        voiceTranscript.value = transcriptText.trim();
-      }
-      showVoiceStatus('Voice note captured. You can edit it before analyzing.');
-    });
-
-    recognition.addEventListener('error', (event) => {
-      const message = event.error === 'not-allowed'
-        ? 'Microphone access denied. Allow mic access to use voice input.'
-        : `Transcription failed: ${event.error}`;
-      showVoiceError(message);
-      resetVoiceState();
-    });
-
-    recognition.addEventListener('end', () => {
-      if (!isRecording) {
-        return;
-      }
-      isRecording = false;
-      setVoiceButtonLabel('Start voice input');
-      if (!voiceTranscript?.value) {
-        showVoiceStatus('No speech detected. Try again.');
-      }
-    });
-
-    voiceBtn.addEventListener('click', () => {
-      clearVoiceError();
-      if (isRecording) {
-        recognition.stop();
-        resetVoiceState();
-        return;
-      }
-      try {
-        recognition.start();
-      } catch (error) {
-        showVoiceError(error.message || 'Unable to start voice input.');
-        resetVoiceState();
-      }
-    });
-  }
-
   const backendUrl = 'https://astrvibe-backend-ua22.vercel.app/api/analyze';
 
   analyzeBtn.addEventListener('click', async () => {
@@ -372,7 +385,9 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const payload = { image: base64Image };
       if (currentMode === 'voice') {
-        payload.transcript = transcriptValue.trim();
+        payload.voiceTranscript = transcriptValue.trim() || null;
+      } else if (voiceText) {
+        payload.voiceTranscript = voiceText;
       }
 
       const response = await fetch(backendUrl, {
@@ -380,7 +395,6 @@ document.addEventListener('DOMContentLoaded', () => {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ image: base64Image, voiceTranscript: voiceText || null })
         body: JSON.stringify(payload)
       });
 
@@ -397,12 +411,10 @@ document.addEventListener('DOMContentLoaded', () => {
         reply3Btn.innerText = data.reply_3;
         replyContainer.style.display = 'flex';
         analyzeBtn.style.display = 'none'; // Hide analyze button after success
-
       } else {
-        console.error("Invalid response format", data);
-        throw new Error("Invalid response format from AI");
+        console.error('Invalid response format', data);
+        throw new Error('Invalid response format from AI');
       }
-
     } catch (error) {
       console.error('Analysis failed:', error);
       alert('Analysis failed: ' + error.message);
