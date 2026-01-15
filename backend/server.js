@@ -8,9 +8,11 @@ const app = express();
 const port = 3000;
 
 // Enable CORS for extension requests
-app.use(cors());
-
-// Increase payload size limit for base64 images
+app.use(cors({
+    origin: '*', // Allow all origins (for now) to fix extension access
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(bodyParser.json({ limit: '50mb' }));
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
