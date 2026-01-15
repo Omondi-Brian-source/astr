@@ -3,6 +3,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const screenshotImg = document.getElementById('screenshot');
   const analysisSection = document.getElementById('analysisSection');
   const analyzeBtn = document.getElementById('analyzeBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  const voiceTranscript = document.getElementById('voiceTranscript');
+  const voiceStatus = document.getElementById('voiceStatus');
+  const voiceError = document.getElementById('voiceError');
   const replyContainer = document.getElementById('replyContainer');
   const reply1Btn = document.getElementById('reply1');
   const reply2Btn = document.getElementById('reply2');
@@ -13,6 +17,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let timerInterval = null;
   let timerStart = 0;
+  let isRecording = false;
+  let recognition = null;
+
+  const showVoiceStatus = (message) => {
+    if (!voiceStatus) {
+      return;
+    }
+    voiceStatus.textContent = message;
+    voiceStatus.style.display = 'flex';
+  };
+
+  const hideVoiceStatus = () => {
+    if (voiceStatus) {
+      voiceStatus.style.display = 'none';
+    }
+  };
+
+  const showVoiceError = (message) => {
+    if (!voiceError) {
+      return;
+    }
+    voiceError.textContent = message;
+    voiceError.style.display = 'flex';
+  };
+
+  const clearVoiceError = () => {
+    if (voiceError) {
+      voiceError.style.display = 'none';
+      voiceError.textContent = '';
+    }
+  };
+
+  const setVoiceButtonLabel = (label) => {
+    if (voiceBtn) {
+      voiceBtn.textContent = label;
+    }
+  };
+
+  const resetVoiceState = () => {
+    isRecording = false;
+    setVoiceButtonLabel('Start voice input');
+    hideVoiceStatus();
+  };
 
   const startTimer = () => {
     timerStart = Date.now();
@@ -102,10 +149,77 @@ document.addEventListener('DOMContentLoaded', () => {
   reply2Btn.addEventListener('click', () => typeReplyInActiveTab(reply2Btn.innerText));
   reply3Btn.addEventListener('click', () => typeReplyInActiveTab(reply3Btn.innerText));
 
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    if (voiceBtn) {
+      voiceBtn.disabled = true;
+    }
+    showVoiceError('Voice input is not supported in this browser.');
+  } else if (voiceBtn) {
+    recognition = new SpeechRecognition();
+    recognition.lang = navigator.language || 'en-US';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.addEventListener('start', () => {
+      isRecording = true;
+      clearVoiceError();
+      setVoiceButtonLabel('Listening...');
+      showVoiceStatus('Listening for speech...');
+    });
+
+    recognition.addEventListener('result', (event) => {
+      let transcriptText = '';
+      for (let i = 0; i < event.results.length; i += 1) {
+        transcriptText += event.results[i][0].transcript;
+      }
+      if (voiceTranscript) {
+        voiceTranscript.value = transcriptText.trim();
+      }
+      showVoiceStatus('Voice note captured. You can edit it before analyzing.');
+    });
+
+    recognition.addEventListener('error', (event) => {
+      const message = event.error === 'not-allowed'
+        ? 'Microphone access denied. Allow mic access to use voice input.'
+        : `Transcription failed: ${event.error}`;
+      showVoiceError(message);
+      resetVoiceState();
+    });
+
+    recognition.addEventListener('end', () => {
+      if (!isRecording) {
+        return;
+      }
+      isRecording = false;
+      setVoiceButtonLabel('Start voice input');
+      if (!voiceTranscript?.value) {
+        showVoiceStatus('No speech detected. Try again.');
+      }
+    });
+
+    voiceBtn.addEventListener('click', () => {
+      clearVoiceError();
+      if (isRecording) {
+        recognition.stop();
+        resetVoiceState();
+        return;
+      }
+      try {
+        recognition.start();
+      } catch (error) {
+        showVoiceError(error.message || 'Unable to start voice input.');
+        resetVoiceState();
+      }
+    });
+  }
+
   const backendUrl = 'https://astrvibe-backend-ua22.vercel.app/api/analyze';
 
   analyzeBtn.addEventListener('click', async () => {
     const base64Image = screenshotImg.src;
+    const voiceText = voiceTranscript?.value?.trim();
 
     if (!base64Image) {
       alert('No screenshot found!');
@@ -124,7 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ image: base64Image })
+        body: JSON.stringify({ image: base64Image, voiceTranscript: voiceText || null })
       });
 
       if (!response.ok) {

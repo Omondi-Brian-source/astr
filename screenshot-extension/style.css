@@ -76,6 +76,47 @@ button {
   gap: 12px;
 }
 
+.voice-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.voice-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.voice-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: #c9cce1;
+}
+
+.voice-textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 72px;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: rgba(14, 15, 20, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f5f5f5;
+  font-size: 12px;
+}
+
+.voice-textarea::placeholder {
+  color: #9ea3b8;
+}
+
 .secondary-btn {
   padding: 10px 14px;
   border-radius: 10px;
@@ -97,6 +138,22 @@ button {
   cursor: wait;
 }
 
+.tertiary-btn {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f5f5f5;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.tertiary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .status-row {
   display: flex;
   align-items: center;
@@ -107,6 +164,12 @@ button {
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 12px;
   color: #d7d8e4;
+}
+
+.status-row.error {
+  background: rgba(255, 84, 84, 0.12);
+  border-color: rgba(255, 84, 84, 0.35);
+  color: #ffb6b6;
 }
 
 .spinner {

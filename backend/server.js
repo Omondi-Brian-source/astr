@@ -19,7 +19,7 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 const analyzeHandler = async (req, res) => {
     try {
-        const { image } = req.body; // Expecting base64 string
+        const { image, voiceTranscript } = req.body; // Expecting base64 string
 
         if (!image) {
             return res.status(400).json({ error: 'No image provided' });
@@ -103,6 +103,11 @@ const analyzeHandler = async (req, res) => {
     - If the screenshot is unclear, return best-guess replies.
     `;
 
+        const trimmedVoiceTranscript = typeof voiceTranscript === 'string' ? voiceTranscript.trim() : '';
+        const voicePrompt = trimmedVoiceTranscript
+            ? `\n## Operator Voice Note\n${trimmedVoiceTranscript}\n`
+            : '';
+
         const imagePart = {
             inlineData: {
                 data: base64Data,
@@ -110,7 +115,13 @@ const analyzeHandler = async (req, res) => {
             },
         };
 
-        const result = await model.generateContent([systemPrompt, imagePart]);
+        const promptParts = [systemPrompt];
+        if (voicePrompt) {
+            promptParts.push(voicePrompt);
+        }
+        promptParts.push(imagePart);
+
+        const result = await model.generateContent(promptParts);
         const response = await result.response;
         const text = response.text();
 
