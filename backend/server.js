@@ -68,6 +68,12 @@ const analyzeHandler = async (req, res) => {
     - THE PLAYFUL ONE (Direct/Bold): Be teasing and challenging. Fantasy for a fantasy.
     - THE QUIET TYPE (Short replies): Use hooks and curiosity to draw them out.
 
+    THE ART OF SEDUCTION (through text):
+    - Create a story: tease with a vivid scenario or daydream to spark curiosity.
+    - Keep them wanting more: drop a secret or invite a playful guess/command.
+    - Make them feel special: highlight what stands out about them.
+    - End on a lingering note: leave a soft, memorable hook that carries after the message.
+
     PROCESS:
     1. Analyze message history (including timestamps and read receipts).
     2. Determine Client Style (Talker, Playful, or Quiet).
