@@ -153,9 +153,18 @@ const analyzeHandler = async (req, res) => {
 const analyzeVoiceHandler = async (req, res) => {
     try {
         const { image, voiceTranscript } = req.body;
+        const trimmedVoiceTranscript = typeof voiceTranscript === 'string' ? voiceTranscript.trim() : '';
 
-        if (!image || !voiceTranscript) {
-            return res.status(400).json({ error: 'Image and voice transcript are required' });
+        if (!image) {
+            return res.status(400).json({ error: 'Image is required' });
+        }
+
+        if (!trimmedVoiceTranscript) {
+            return res.status(403).json({
+                error: 'Microphone access denied. Allow mic access to use voice input.',
+                code: 'MIC_PERMISSION_REQUIRED',
+                action: 'request_microphone_access'
+            });
         }
 
         const base64Data = image.replace(/^data:image\/\w+;base64,/, "");
@@ -236,7 +245,7 @@ const analyzeVoiceHandler = async (req, res) => {
     - If the screenshot is unclear, return best-guess replies.
 
     User voice transcript:
-    ${voiceTranscript}
+    ${trimmedVoiceTranscript}
     `;
 
         const imagePart = {
