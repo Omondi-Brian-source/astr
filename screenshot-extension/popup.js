@@ -16,11 +16,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const startTimer = () => {
     timerStart = Date.now();
-    analysisTimer.textContent = '0.0s';
+    if (analysisTimer) {
+      analysisTimer.textContent = '0.0s';
+    }
     if (timerInterval) {
       clearInterval(timerInterval);
     }
     timerInterval = setInterval(() => {
+      if (!analysisTimer) {
+        return;
+      }
       const elapsed = (Date.now() - timerStart) / 1000;
       analysisTimer.textContent = `${elapsed.toFixed(1)}s`;
     }, 100);
