@@ -78,7 +78,6 @@ const analyzeHandler = async (req, res) => {
     1. Analyze message history (including timestamps and read receipts).
     2. Determine Client Style (Talker, Playful, or Quiet).
     3. Generate 3 unique replies categorized by tone (casual, teasing, direct, warm, provocative).
-    4. Provide a Media Suggestion (photo idea) if appropriate.
 
     ## Input
     - A screenshot of an active chat conversation.
@@ -93,8 +92,7 @@ const analyzeHandler = async (req, res) => {
     {
       "reply_1": "string",
       "reply_2": "string",
-      "reply_3": "string",
-      "media_suggestion": "string"
+      "reply_3": "string"
     }
 
     - No explanations, markdown, or meta commentary.

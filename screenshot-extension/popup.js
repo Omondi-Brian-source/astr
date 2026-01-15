@@ -6,8 +6,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const replyContainer = document.getElementById('replyContainer');
   const reply1Btn = document.getElementById('reply1');
   const reply2Btn = document.getElementById('reply2');
+  const reply3Btn = document.getElementById('reply3');
   const loadingDiv = document.getElementById('loading');
   const toast = document.getElementById('toast');
+  const runCount = document.getElementById('runCount');
+
+  const runCountKey = 'astrvibeRunCount';
+  const getRunCount = () => Number(localStorage.getItem(runCountKey)) || 0;
+  runCount.textContent = `runs: ${getRunCount()}`;
 
   captureBtn.addEventListener('click', () => {
     chrome.tabs.captureVisibleTab(null, { format: 'png' }, (dataUrl) => {
@@ -46,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   reply1Btn.addEventListener('click', () => copyToClipboard(reply1Btn.innerText));
   reply2Btn.addEventListener('click', () => copyToClipboard(reply2Btn.innerText));
+  reply3Btn.addEventListener('click', () => copyToClipboard(reply3Btn.innerText));
 
   const backendUrl = 'https://astrvibe-backend-ua22.vercel.app/api/analyze';
 
@@ -77,12 +84,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const data = await response.json();
 
-      // Expecting { reply_1: "...", reply_2: "..." }
-      if (data.reply_1 && data.reply_2) {
+      // Expecting { reply_1: "...", reply_2: "...", reply_3: "..." }
+      if (data.reply_1 && data.reply_2 && data.reply_3) {
         reply1Btn.innerText = data.reply_1;
         reply2Btn.innerText = data.reply_2;
+        reply3Btn.innerText = data.reply_3;
         replyContainer.style.display = 'flex';
         analyzeBtn.style.display = 'none'; // Hide analyze button after success
+
+        const nextRunCount = getRunCount() + 1;
+        localStorage.setItem(runCountKey, String(nextRunCount));
+        runCount.textContent = `runs: ${nextRunCount}`;
       } else {
         console.error("Invalid response format", data);
         throw new Error("Invalid response format from AI");
