@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
     replyContainer.style.display = 'none';
 
     try {
-      const response = await fetch('http://localhost:3000/analyze', {
+      const response = await fetch('https://astrvibe-backend.vercel.app/analyze', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
