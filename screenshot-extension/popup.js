@@ -94,6 +94,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  const requestMicrophoneAccess = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      showVoiceError('Voice input is not supported in this browser.');
+      return false;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+      return true;
+    } catch (error) {
+      const message = error?.name === 'NotAllowedError'
+        ? 'Microphone access denied. Allow mic access to use voice input.'
+        : 'Unable to access the microphone.';
+      showVoiceError(message);
+      return false;
+    }
+  };
+
   const setVoiceButtonLabel = (label) => {
     if (voiceBtn) {
       voiceBtn.textContent = label;
@@ -239,12 +257,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (recordBtn) {
-    recordBtn.addEventListener('click', () => {
+    recordBtn.addEventListener('click', async () => {
       if (!voiceCaptureRecognition) {
         return;
       }
       if (isCapturingVoice) {
         voiceCaptureRecognition.stop();
+        return;
+      }
+      clearVoiceError();
+      const micReady = await requestMicrophoneAccess();
+      if (!micReady) {
+        hideVoiceCaptureStatus();
         return;
       }
       if (transcriptEl && transcriptEl.value.trim()) {
@@ -255,13 +279,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (voiceBtn) {
-    voiceBtn.addEventListener('click', () => {
+    voiceBtn.addEventListener('click', async () => {
       clearVoiceError();
       if (!voiceNoteRecognition) {
         return;
       }
       if (isNoteRecording) {
         voiceNoteRecognition.stop();
+        resetVoiceNoteState();
+        return;
+      }
+      const micReady = await requestMicrophoneAccess();
+      if (!micReady) {
         resetVoiceNoteState();
         return;
       }
