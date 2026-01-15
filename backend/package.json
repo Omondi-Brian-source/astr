@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "description": "Backend service to analyze screenshots using Gemini.",
     "engines": {
-        "node": "18.x"
+        "node": "24.x"
     },
     "main": "server.js",
     "scripts": {

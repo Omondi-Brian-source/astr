@@ -47,6 +47,8 @@ document.addEventListener('DOMContentLoaded', () => {
   reply1Btn.addEventListener('click', () => copyToClipboard(reply1Btn.innerText));
   reply2Btn.addEventListener('click', () => copyToClipboard(reply2Btn.innerText));
 
+  const backendUrl = 'https://astrvibe-backend-ua22.vercel.app/api/analyze';
+
   analyzeBtn.addEventListener('click', async () => {
     const base64Image = screenshotImg.src;
 
@@ -61,7 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
     replyContainer.style.display = 'none';
 
     try {
-      const response = await fetch('https://astrvibe-backend.vercel.app/analyze', {
+      const response = await fetch(backendUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
