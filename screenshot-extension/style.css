@@ -170,6 +170,12 @@ button {
   gap: 12px;
 }
 
+.helper-text {
+  margin: 0;
+  font-size: 11px;
+  color: #c9cce1;
+}
+
 .voice-section {
   display: flex;
   flex-direction: column;
