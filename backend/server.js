@@ -91,7 +91,7 @@ const analyzeHandler = async (req, res) => {
     3. NO sharing precise addresses or locations.
     4. NO religious references (avoid the word "god").
     5. NO insults or derogatory remarks.
-    6. NO claims of being a "real person" or physical existence.
+    6. NO concrete claims of real-world identity or physical existence; fictional/roleplay phrasing about sexual experience is allowed (e.g., "I've been in one," "I'd love to") as long as it doesn't assert a real-world identity.
 
     LOCATION STRATEGY:
     When asked "where do you live," reply with a town about 30 minutes from the client's town (from the screenshot or chat context).
