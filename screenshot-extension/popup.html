@@ -8,7 +8,19 @@
 
 <body>
   <div class="container">
-    <div class="panel">
+    <div class="panel" id="authGate">
+      <div class="auth-header">
+        <h1>Authorize astrvibe</h1>
+        <p>Enter your access key to unlock the extension.</p>
+      </div>
+      <div class="auth-body">
+        <label for="authKey" class="auth-label">Authorization key</label>
+        <input id="authKey" class="auth-input" type="password" placeholder="Enter key" autocomplete="off">
+        <button id="unlockBtn" class="secondary-btn">Unlock</button>
+        <p id="authError" class="auth-error" role="alert" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="panel" id="appContent" style="display:none;">
       <header class="panel-header">
         <button id="captureBtn" class="primary-btn">Capture Active Tab</button>
       </header>
