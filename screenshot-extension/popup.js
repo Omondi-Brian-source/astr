@@ -1,4 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const authGate = document.getElementById('authGate');
+  const appContent = document.getElementById('appContent');
+  const authKeyInput = document.getElementById('authKey');
+  const unlockBtn = document.getElementById('unlockBtn');
+  const authError = document.getElementById('authError');
   const captureBtn = document.getElementById('captureBtn');
   const screenshotImg = document.getElementById('screenshot');
   const analysisSection = document.getElementById('analysisSection');
@@ -11,8 +16,62 @@ document.addEventListener('DOMContentLoaded', () => {
   const toast = document.getElementById('toast');
   const analysisTimer = document.getElementById('analysisTimer');
 
+  const AUTH_STORAGE_KEY = 'astrvibeAuthUnlocked';
+  const REQUIRED_AUTH_KEY = 'ASTR-ACCESS-2024';
   let timerInterval = null;
   let timerStart = 0;
+
+  const setUnlockedState = (isUnlocked) => {
+    if (authGate) {
+      authGate.style.display = isUnlocked ? 'none' : 'flex';
+    }
+    if (appContent) {
+      appContent.style.display = isUnlocked ? 'flex' : 'none';
+    }
+  };
+
+  const showAuthError = (message) => {
+    if (authError) {
+      authError.textContent = message;
+    }
+  };
+
+  const attemptUnlock = () => {
+    const enteredKey = authKeyInput?.value?.trim();
+    if (!enteredKey) {
+      showAuthError('Please enter an access key.');
+      return;
+    }
+    if (enteredKey !== REQUIRED_AUTH_KEY) {
+      showAuthError('That key is invalid. Please try again.');
+      return;
+    }
+    chrome.storage.local.set({ [AUTH_STORAGE_KEY]: true }, () => {
+      showAuthError('');
+      if (authKeyInput) {
+        authKeyInput.value = '';
+      }
+      setUnlockedState(true);
+    });
+  };
+
+  if (unlockBtn) {
+    unlockBtn.addEventListener('click', attemptUnlock);
+  }
+
+  if (authKeyInput) {
+    authKeyInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        attemptUnlock();
+      }
+    });
+  }
+
+  chrome.storage.local.get([AUTH_STORAGE_KEY], (result) => {
+    const isUnlocked = Boolean(result[AUTH_STORAGE_KEY]);
+    setUnlockedState(isUnlocked);
+  });
 
   const startTimer = () => {
     timerStart = Date.now();
